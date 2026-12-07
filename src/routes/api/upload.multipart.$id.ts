@@ -70,11 +70,10 @@ async function handle(request: Request, id: string) {
     // A lost response or D1 failure must not require completing R2 twice.
     let object = await env.BUCKET.head(key);
     if (!object) {
-      try {
-        object = await upload.complete(parts);
-      } catch {
+      await upload.complete(parts).catch(() => null);
+      object = await env.BUCKET.head(key);
+      if (!object)
         return json({ error: "The upload or parts list is invalid" }, 400);
-      }
     }
     const metadata = object.customMetadata?.uploadMetadata;
     if (!metadata) return json({ error: "Upload metadata is missing" }, 400);
